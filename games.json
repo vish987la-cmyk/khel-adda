@@ -1,0 +1,10 @@
+[
+  {
+    "id": "gali-runner",
+    "title": "Gali Runner",
+    "about": "Crate aur cone ke upar se kudo aur jitna door ho sake daudo.",
+    "colors": ["#1c2557", "#f0844c"],
+    "controls": "Tap ya Space",
+    "added": "2026-12-12"
+  }
+]

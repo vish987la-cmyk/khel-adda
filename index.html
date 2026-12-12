@@ -1,0 +1,223 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Inter:wght@400;600&display=swap">
+<title>Khel Adda</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Chhote browser games ka collection. Har game ka ek card hai, Khelo dabate hi game site ke andar khul jata hai. Phone par touch se chalta hai. Itch.io ya Poki jaisa mini game portal, Hinglish mein.">
+<style>
+  /* Layout: upar naam, beech mein games ki grid, Khelo dabane par game badi frame mein khulta hai */
+  :root {
+    --bg: #12162b;
+    --surface: #1b2142;
+    --line: #2d3566;
+    --ink: #eef0fa;
+    --muted: #a3abd0;
+    --accent: #ffb627;
+    --accent-ink: #241a00;
+    --font-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 16px 48px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  a { color: inherit; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .brand { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; text-decoration: none; color: var(--accent); }
+  .tag { color: var(--muted); font-size: 0.95rem; }
+
+  h1 { font-family: var(--font-display); font-size: 2rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .lede { margin: 6px 0 0; color: var(--muted); }
+  .note { color: var(--muted); margin: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px; margin-top: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .thumb {
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 4rem;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  }
+  .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card h2 { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; margin: 0; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.82rem; color: var(--muted); }
+  .play {
+    margin-top: auto;
+    align-self: flex-start;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    text-decoration: none;
+    padding: 8px 20px;
+    border-radius: 999px;
+  }
+
+  .bar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .back { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .bar h1 { font-size: 1.4rem; }
+  .frame {
+    display: block;
+    width: 100%;
+    height: 80vh;
+    height: 80dvh;
+    min-height: 420px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .howto { border-top: 1px solid var(--line); padding-top: 18px; }
+  .howto summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  .howto ol { margin: 12px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 8px; }
+  code {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#home">Khel Adda</a>
+    <span class="tag">Chhote games, seedha browser mein</span>
+  </header>
+
+  <main id="view">
+    <p class="note">Games load ho rahe hain...</p>
+  </main>
+
+  <details class="howto">
+    <summary>Naya game kaise jodein?</summary>
+    <ol>
+      <li>Apna game ek file mein rakho, jiska naam <code>mera-game.html</code> jaisa ho, aur use <code>index.html</code> ke saath upload karo.</li>
+      <li><code>games.json</code> mein ek aur entry jodo. <code>id</code> wahi likho jo file ka naam hai (<code>.html</code> ke bina), saath mein <code>title</code>, <code>about</code>, <code>colors</code>, <code>controls</code> aur <code>added</code>.</li>
+      <li>Poori site dobara upload karo. Naya card apne aap dikhne lagega.</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+// ===== Page ke hisse =====
+const view = document.getElementById('view');
+let games = [];                       // games.json se aayegi
+const ID_OK = /^[a-z0-9-]+$/;         // folder ke naam mein sirf chhote letters, number aur - chalega
+const COLOR_OK = /^#[0-9a-fA-F]{6}$/;
+
+// Chhota helper: element banao aur uska text daalo
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function fmtDate(s) {
+  const d = new Date(s);
+  if (isNaN(d)) return '';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+// ===== Home: saare games ke cards =====
+function renderHome() {
+  view.replaceChildren();
+  view.appendChild(el('h1', null, 'Kaunsa game khelna hai?'));
+  view.appendChild(el('p', 'lede', 'Card par Khelo dabao, game yahin khul jayega.'));
+
+  if (games.length === 0) {
+    view.appendChild(el('p', 'note', 'Abhi koi game nahi hai. games.json mein pehla game jodo.'));
+    return;
+  }
+
+  const grid = el('div', 'grid');
+  for (const g of games) {
+    const c1 = COLOR_OK.test((g.colors || [])[0]) ? g.colors[0] : '#2d3566';
+    const c2 = COLOR_OK.test((g.colors || [])[1]) ? g.colors[1] : '#ffb627';
+
+    const card = el('article', 'card');
+    const thumb = el('div', 'thumb', g.title.charAt(0).toUpperCase());
+    thumb.style.background = 'linear-gradient(160deg, ' + c1 + ', ' + c2 + ')';
+    card.appendChild(thumb);
+
+    const body = el('div', 'card-body');
+    body.appendChild(el('h2', null, g.title));
+    if (g.about) body.appendChild(el('p', null, g.about));
+
+    const meta = el('div', 'meta');
+    if (g.controls) meta.appendChild(el('span', null, g.controls));
+    if (g.added) meta.appendChild(el('span', null, fmtDate(g.added)));
+    body.appendChild(meta);
+
+    const play = el('a', 'play', 'Khelo');
+    play.href = '#play-' + g.id;
+    body.appendChild(play);
+
+    card.appendChild(body);
+    grid.appendChild(card);
+  }
+  view.appendChild(grid);
+}
+
+// ===== Play: game iframe ke andar khulta hai =====
+function renderPlay(g) {
+  view.replaceChildren();
+
+  const bar = el('div', 'bar');
+  const back = el('a', 'back', '← Saare games');
+  back.href = '#home';
+  bar.appendChild(back);
+  bar.appendChild(el('h1', null, g.title));
+  view.appendChild(bar);
+
+  const frame = document.createElement('iframe');
+  frame.className = 'frame';
+  frame.title = g.title;
+  // allow-same-origin isliye ki game apna best score localStorage mein save kar sake
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  frame.src = g.id + '.html';
+  view.appendChild(frame);
+
+  if (g.controls) view.appendChild(el('p', 'note', 'Controls: ' + g.controls));
+}
+
+// ===== Hash dekh kar sahi page dikhao (#home ya #play-game-ka-naam) =====
+function route() {
+  const m = /^#play-([a-z0-9-]+)$/.exec(location.hash);
+  const g = m && games.find((x) => x.id === m[1]);
+  if (g) renderPlay(g); else renderHome();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+// ===== Shuru mein games.json padho =====
+fetch('games.json')
+  .then((r) => { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
+  .then((list) => {
+    games = Array.isArray(list) ? list.filter((g) => g && ID_OK.test(g.id || '') && g.id !== 'index' && g.title) : [];
+    route();
+  })
+  .catch(() => {
+    view.replaceChildren(el('p', 'note', 'games.json load nahi hui. Site ko hosting par kholo, file ko seedha kholne se ye nahi chalega.'));
+  });
+</script>

@@ -1,0 +1,344 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Inter:wght@400;600&display=swap">
+<title>Gali Runner</title>
+<style>
+  /* Layout: ek hi column, upar game, neeche chhota sa code explainer */
+  :root {
+    --bg: #12162b;
+    --surface: #1b2142;
+    --line: #2d3566;
+    --ink: #eef0fa;
+    --muted: #a3abd0;
+    --accent: #ffb627;
+    --accent-ink: #241a00;
+    --font-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 12px;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  h1 { font-family: var(--font-display); font-size: 2.1rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+  .lede { margin: 6px 0 0; color: var(--muted); }
+
+  .stage {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stage:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  canvas { display: block; width: 100%; height: auto; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+    background: rgba(18, 22, 43, 0.5);
+  }
+  .overlay h2 { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .overlay p { margin: 0; color: var(--ink); }
+  .pill {
+    margin-top: 6px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    padding: 8px 20px;
+    border-radius: 999px;
+  }
+
+  .explain h2 { font-family: var(--font-display); font-size: 1.3rem; margin: 0 0 10px; }
+  dl { margin: 0; display: grid; gap: 14px; }
+  dt { color: var(--accent); font-weight: 600; }
+  dd { margin: 2px 0 0; color: var(--muted); }
+  code {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+</style>
+
+<div class="wrap">
+  
+  <div class="stage" id="stage" tabindex="0" role="button" aria-label="Game: tap karke kudo">
+    <canvas id="game" aria-hidden="true"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">Daudne ke liye ready?</h2>
+      <p id="ovText">Jitni door daudoge, utna score.</p>
+      <span class="pill" id="ovBtn">Tap karke shuru karo</span>
+    </div>
+  </div>
+
+  </div>
+
+<script>
+// ===== Settings: yahan ke numbers badal ke game ka feel badal sakte ho =====
+const W = 400;              // game ki chaudai (logical pixels)
+const H = 300;              // game ki unchai
+const GROUND = 240;         // zameen kis height par hai
+const GRAVITY = 2200;       // player ko neeche kheenchne ki taaqat
+const JUMP_SPEED = 720;     // kood ke waqt upar ki speed
+const START_SPEED = 230;    // shuru mein obstacles kitni tezi se aate hain
+const MAX_SPEED = 500;      // isse tez nahi hoga
+
+// ===== Page ke elements =====
+const stage = document.getElementById('stage');
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovText = document.getElementById('ovText');
+const ovBtn = document.getElementById('ovBtn');
+
+// Canvas ko phone ki screen ke hisaab se sharp banate hain
+function setupCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+setupCanvas();
+
+// ===== Game ki halat (state) =====
+let state = 'ready';        // 'ready' = shuru hone se pehle, 'playing' = chal raha hai, 'over' = khatam
+let player, obstacles, speed, dist, spawnIn;
+let anim = 0;               // animation ka timer (legs hilane ke liye)
+let last = performance.now();
+let overAt = 0;             // game kab khatam hua (turant restart na ho isliye)
+let best = 0;
+try { best = Number(localStorage.getItem('galiRunnerBest')) || 0; } catch (e) {}
+
+// Naya game shuru karne se pehle sab kuch reset
+function reset() {
+  player = { x: 64, y: GROUND - 40, w: 26, h: 40, vy: 0, onGround: true };
+  obstacles = [];
+  speed = START_SPEED;
+  dist = 0;
+  spawnIn = 1;              // pehla obstacle 1 second baad aayega
+}
+reset();
+
+// Score = kitne "meter" daude
+function score() { return Math.floor(dist / 10); }
+
+// ===== Input: tap ya key dabane par kya hoga =====
+function jump() {
+  if (player.onGround) {
+    player.vy = -JUMP_SPEED;   // minus matlab upar
+    player.onGround = false;
+  }
+}
+
+function startGame() {
+  reset();
+  state = 'playing';
+  overlay.hidden = true;
+}
+
+function press() {
+  if (state === 'ready') startGame();
+  else if (state === 'playing') jump();
+  else if (state === 'over' && performance.now() - overAt > 500) startGame();
+}
+
+stage.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') {
+    e.preventDefault();
+    press();
+  }
+});
+
+// ===== Game over =====
+function gameOver() {
+  state = 'over';
+  overAt = performance.now();
+  const s = score();
+  let msg = 'Aapne ' + s + ' meter daud liya.';
+  if (s > best) {
+    best = s;
+    msg = 'Naya record! ' + s + ' meter.';
+    try { localStorage.setItem('galiRunnerBest', String(best)); } catch (e) {}
+  }
+  ovTitle.textContent = 'Takra gaye!';
+  ovText.textContent = msg + ' Best: ' + best + ' m';
+  ovBtn.textContent = 'Dobara tap karo';
+  overlay.hidden = false;
+}
+
+// ===== Obstacle banana =====
+function spawn() {
+  if (Math.random() < 0.55) {
+    // crate (dabba)
+    obstacles.push({ type: 'crate', x: W + 10, w: 22 + Math.random() * 16, h: 26 + Math.random() * 22 });
+  } else {
+    // cone
+    obstacles.push({ type: 'cone', x: W + 10, w: 26, h: 36 + Math.random() * 10 });
+  }
+}
+
+// ===== Har frame mein game aage badhana =====
+function update(dt) {
+  anim += dt;
+  dist += speed * dt;
+  speed = Math.min(START_SPEED + score() * 1.8, MAX_SPEED);   // score badhe toh speed badhe
+
+  // Player ki physics: gravity se vy badhti hai, vy se y badalta hai
+  player.vy += GRAVITY * dt;
+  player.y += player.vy * dt;
+  if (player.y + player.h >= GROUND) {   // zameen par pahunch gaye
+    player.y = GROUND - player.h;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  // Naya obstacle kab aayega
+  spawnIn -= dt;
+  if (spawnIn <= 0) {
+    spawn();
+    spawnIn = 0.85 + Math.random() * 0.9;   // 0.85 se 1.75 second ka gap
+  }
+
+  // Obstacles ko left ki taraf khisakao aur takkar check karo
+  const px = player.x + 4, py = player.y + 4, pw = player.w - 8, ph = player.h - 6;
+  for (const o of obstacles) {
+    o.x -= speed * dt;
+    const touching = px < o.x + o.w - 3 && px + pw > o.x + 3 && py + ph > GROUND - o.h + 3;
+    if (touching) { gameOver(); return; }
+  }
+  obstacles = obstacles.filter((o) => o.x + o.w > -10);   // screen se bahar gaye toh hata do
+}
+
+// ===== Drawing: sab kuch screen par banana =====
+const SKYLINE = [[56, 86], [38, 58], [74, 118], [46, 72], [64, 98], [42, 52]];
+
+// Peeche ki imaarat (dheere khisakti hai, isse gehrai ka ehsaas aata hai)
+function drawSkyline(rate, color, scale, shift) {
+  const period = SKYLINE.reduce((sum, b) => sum + b[0] + 6, 0);
+  let x = -((dist * rate + shift) % period);
+  ctx.fillStyle = color;
+  while (x < W) {
+    for (const [bw, bh] of SKYLINE) {
+      ctx.fillRect(x, GROUND - bh * scale, bw, bh * scale);
+      x += bw + 6;
+      if (x >= W) break;
+    }
+  }
+}
+
+function drawPlayer() {
+  const p = player;
+  const bob = state === 'playing' ? 0 : Math.sin(anim * 3) * 1;       // ruka ho toh halka sa hilega
+  const swing = state !== 'playing' ? 0 : (p.onGround ? Math.sin(anim * 16) * 7 : 5);
+  const x = p.x, y = p.y + bob;
+  ctx.fillStyle = '#1b1030';                                // pair
+  ctx.fillRect(x + 5 + swing * 0.6, y + 28, 6, 12);
+  ctx.fillRect(x + 15 - swing * 0.6, y + 28, 6, 12);
+  ctx.fillStyle = '#2ec4b6';                                // kurta
+  ctx.fillRect(x + 2, y + 12, 22, 18);
+  ctx.fillStyle = '#f1c27d';                                // sir
+  ctx.beginPath(); ctx.arc(x + 13, y + 7, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1b1030';                                // baal
+  ctx.beginPath(); ctx.arc(x + 13, y + 6, 7.5, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x + 17, y + 6, 2, 2);                        // aankh
+}
+
+function drawObstacle(o) {
+  const top = GROUND - o.h;
+  if (o.type === 'crate') {
+    ctx.fillStyle = '#c98b4a';
+    ctx.fillRect(o.x, top, o.w, o.h);
+    ctx.strokeStyle = '#7a4c1e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(o.x + 1, top + 1, o.w - 2, o.h - 2);
+    ctx.beginPath();
+    ctx.moveTo(o.x + 2, top + 2); ctx.lineTo(o.x + o.w - 2, GROUND - 2);
+    ctx.moveTo(o.x + o.w - 2, top + 2); ctx.lineTo(o.x + 2, GROUND - 2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ff6b3d';
+    ctx.beginPath();
+    ctx.moveTo(o.x, GROUND);
+    ctx.lineTo(o.x + o.w / 2, top);
+    ctx.lineTo(o.x + o.w, GROUND);
+    ctx.closePath();
+    ctx.fill();
+    const cy = GROUND - o.h * 0.5;                          // safed patti
+    const half = (o.w / 2) * 0.5;
+    ctx.fillStyle = '#fff3e0';
+    ctx.fillRect(o.x + o.w / 2 - half, cy - 2, half * 2, 4);
+  }
+}
+
+function draw() {
+  // Aasmaan: upar gehra neela, neeche suraj ke rang
+  const g = ctx.createLinearGradient(0, 0, 0, GROUND);
+  g.addColorStop(0, '#1c2557');
+  g.addColorStop(0.6, '#7a3f7a');
+  g.addColorStop(1, '#f0844c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#ffd36a';                                // suraj
+  ctx.beginPath(); ctx.arc(300, 172, 34, 0, Math.PI * 2); ctx.fill();
+
+  drawSkyline(0.06, '#3a3470', 0.8, 40);                    // door ki imaarat
+  drawSkyline(0.14, '#2a2556', 1, 0);                       // paas ki imaarat
+
+  ctx.fillStyle = '#231a38';                                // zameen
+  ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#ffb627';
+  ctx.fillRect(0, GROUND, W, 3);
+  ctx.fillStyle = '#4a3a63';                                // sadak ke nishaan
+  for (let x = -(dist % 48); x < W; x += 48) ctx.fillRect(x, GROUND + 26, 24, 4);
+
+  obstacles.forEach(drawObstacle);
+  drawPlayer();
+
+  // Score upar right mein
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#eef0fa';
+  ctx.font = '700 20px "Baloo 2", system-ui, sans-serif';
+  ctx.fillText(score() + ' m', W - 14, 28);
+  ctx.fillStyle = '#c9cfee';
+  ctx.font = '600 13px "Baloo 2", system-ui, sans-serif';
+  ctx.fillText('Best ' + best + ' m', W - 14, 46);
+}
+
+// ===== Game loop: yahi sab kuch baar baar chalata hai =====
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);   // bahut bada gap ho (tab badla ho) toh limit
+  last = now;
+  if (state === 'playing') update(dt);
+  else anim += dt;
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
